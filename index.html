@@ -8,6 +8,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<!-- Generación del informe PDF de liquidación (en el navegador, sin enviar datos a terceros) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
 <style>
   :root{
@@ -89,6 +92,90 @@
   .back-link:hover{color:var(--text);}
   .subblock{border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;background:#fbfcfc;}
   .subblock-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+
+  /* ===================== REDISEÑO: profundidad y textura ===================== */
+  :root{
+    --gold:#c9a227;
+    --shadow-sm:0 1px 2px rgba(15,40,30,.06),0 3px 8px rgba(15,40,30,.06);
+    --shadow-md:0 2px 4px rgba(15,40,30,.07),0 12px 28px rgba(15,40,30,.10);
+  }
+  body{
+    background:
+      radial-gradient(900px 380px at 90% -80px,rgba(15,92,71,.10),transparent 70%),
+      linear-gradient(180deg,#e9f0ed 0,#f4f6f8 340px) no-repeat,
+      #f4f6f8;
+  }
+  header.topbar{
+    background:
+      repeating-linear-gradient(135deg,rgba(255,255,255,.045) 0 2px,transparent 2px 9px),
+      linear-gradient(135deg,#126b53 0%,#0f5c47 45%,#083a2d 100%);
+    box-shadow:0 2px 10px rgba(5,30,22,.25);
+  }
+  header.topbar .title{letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.25);}
+  nav.tabs{
+    background:linear-gradient(180deg,#0d4f3d,#0a4536);
+    border-bottom:2px solid var(--gold);
+    box-shadow:0 4px 12px rgba(5,30,22,.18);
+  }
+  nav.tabs button{border-radius:8px 8px 0 0;transition:background .15s,color .15s;}
+  nav.tabs button:hover{background:rgba(255,255,255,.08);}
+  nav.tabs button.active{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border-bottom-color:var(--gold);}
+  .login-box{box-shadow:var(--shadow-md);border-top:4px solid var(--brand);}
+  .panel{
+    background:linear-gradient(180deg,#fff 0,#fcfdfd 100%);
+    border:1px solid #dde4e1;border-top:3px solid var(--brand);
+    box-shadow:var(--shadow-sm);scroll-margin-top:70px;
+    transition:box-shadow .2s;
+  }
+  .panel:hover{box-shadow:var(--shadow-md);}
+  .panel h2,.panel h3{color:var(--brand-dark);}
+  .btn{
+    background:linear-gradient(180deg,#14735a,#0f5c47);
+    box-shadow:0 1px 2px rgba(5,30,22,.25),inset 0 1px 0 rgba(255,255,255,.18);
+    transition:transform .1s,box-shadow .15s;
+  }
+  .btn:hover{background:linear-gradient(180deg,#0f5c47,#0a4536);transform:translateY(-1px);box-shadow:0 4px 10px rgba(5,30,22,.25),inset 0 1px 0 rgba(255,255,255,.18);}
+  .btn:active{transform:translateY(0);}
+  .btn.secondary{background:linear-gradient(180deg,#fff,#f3f6f5);box-shadow:0 1px 2px rgba(15,40,30,.08);}
+  .btn.secondary:hover{background:linear-gradient(180deg,#fff,#e9f0ed);box-shadow:0 3px 8px rgba(15,40,30,.12);}
+  .btn.danger{box-shadow:none;}
+  th{background:linear-gradient(180deg,#f3f7f5,#e8efec);border-bottom:2px solid #d3ddd9;color:#4a5a55;}
+  tbody tr:nth-child(even) td{background:#fafcfb;}
+  tr:hover td{background:#eef5f2 !important;}
+  .kpi{
+    background:linear-gradient(180deg,#fff,#f1f6f4);
+    border:1px solid #dbe5e1;border-left:4px solid var(--brand);
+    box-shadow:var(--shadow-sm);
+  }
+  .kpi.total{
+    background:
+      repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 2px,transparent 2px 9px),
+      linear-gradient(135deg,#14735a,#0a4536);
+    border-color:#0a4536;border-left-color:var(--gold);color:#fff;
+  }
+  .kpi.total .lbl{color:#cfe3db;}
+  .kpi.total .val{color:#fff;}
+  .imp-summary .kpi.total .val{font-size:24px;}
+  .kpi.accent-gold{border-left-color:var(--gold);}
+  .kpi.accent-blue{border-left-color:var(--accent);}
+  .pill{box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.06);}
+  .subblock{background:linear-gradient(180deg,#fff,#f8fbfa);box-shadow:var(--shadow-sm);}
+  .modal{box-shadow:0 20px 50px rgba(5,30,22,.35);border-top:4px solid var(--brand);}
+
+  /* Índice fijo dentro de la ficha de una importación */
+  .imp-summary{margin-bottom:14px;}
+  .imp-index{
+    position:sticky;top:8px;z-index:30;display:flex;gap:4px;overflow-x:auto;
+    background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    border:1px solid #d6e0dc;border-radius:999px;padding:5px;margin:0 0 16px;box-shadow:var(--shadow-md);
+  }
+  .imp-index button{
+    background:transparent;border:none;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;
+    color:#3c4b46;white-space:nowrap;transition:background .15s,color .15s;
+  }
+  .imp-index button:hover{background:#e6efec;}
+  .imp-index button.active{background:linear-gradient(180deg,#14735a,#0f5c47);color:#fff;box-shadow:0 1px 3px rgba(5,30,22,.3);}
+  @media (max-width:640px){main{padding:12px;}}
 </style>
 </head>
 <body>
@@ -216,6 +303,13 @@ const NUMERALES_CAMBIARIOS = [
 
 function fmtCOP(n){ return '$' + (Number(n)||0).toLocaleString('es-CO',{maximumFractionDigits:0}); }
 function fmtUSD(n){ return 'US$' + (Number(n)||0).toLocaleString('en-US',{maximumFractionDigits:2}); }
+function fmtCOP2(n){ const v=Number(n)||0; return (v<0?'-':'') + '$' + Math.abs(v).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function codigoItemTxt(it){ return it && it.codigo ? it.codigo : '<span class="pill muted" title="Este ítem no tiene código; edítalo para asignarlo">Sin código</span>'; }
+// Corrección monetaria de los bienes repartida por ítem (en proporción a su valor en USD) y costo "con corrección"
+// = costo total a TRM de nacionalización menos la corrección (equivale a los pesos efectivamente desembolsados).
+function itemCorrBienesCop(imp,it){ const tot=totalUsdBienes(imp.id); return tot>0 ? (Number(imp.corrBienesCop)||0)*itemValorTotalUsd(it)/tot : 0; }
+function itemCostoConCorrCop(imp,it){ return it.costoTotalCop!=null ? Number(it.costoTotalCop) - itemCorrBienesCop(imp,it) : null; }
+function itemCostoUnitConCorrCop(imp,it){ const c=itemCostoConCorrCop(imp,it); return (c!=null && Number(it.cantidad)) ? c/Number(it.cantidad) : null; }
 function fmtNum(n){ return (Number(n)||0).toLocaleString('es-CO',{maximumFractionDigits:2}); }
 function fmtDate(s){ return s || '—'; }
 function byId(arr,id){ return arr.find(x=>x.id===id); }
@@ -952,9 +1046,20 @@ function renderImportacionDetalle(main, imp){
           <h2>${imp.referencia} <span class="pill ${estadoPill}">${estadoLabel}</span></h2>
           <p class="desc">${imp.descripcion||''} ${esAdmin()&&cliente?('· Cliente: '+cliente.nombre):''}</p>
         </div>
-        <button class="btn secondary small" id="btn-editar-general">Editar datos generales</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${imp.estado==='nacionalizada' ? '<button class="btn small" id="btn-pdf-liquidacion" title="Descargar el informe de liquidación en PDF">⬇ Informe de liquidación (PDF)</button>' : ''}
+          <button class="btn secondary small" id="btn-editar-general">Editar datos generales</button>
+        </div>
       </div>
     </div>
+    ${resumenImportacionHtml(imp)}
+    <nav class="imp-index" id="imp-index" aria-label="Secciones de la importación">
+      <button data-sec="panel-documentos" class="active">Documentos</button>
+      <button data-sec="panel-facturas">Facturas e ítems</button>
+      <button data-sec="panel-anticipos">Anticipos</button>
+      <button data-sec="panel-gastos">Gastos</button>
+      <button data-sec="panel-nacionalizacion">Nacionalización</button>
+    </nav>
     <div class="panel" id="panel-documentos"></div>
     <div class="panel" id="panel-facturas"></div>
     <div class="panel" id="panel-anticipos"></div>
@@ -963,12 +1068,54 @@ function renderImportacionDetalle(main, imp){
   `;
   document.getElementById('btn-volver').addEventListener('click', ()=>{ state.detailImportacionId = null; renderTab(); });
   document.getElementById('btn-editar-general').addEventListener('click', ()=>formImportacion(imp));
+  document.getElementById('btn-pdf-liquidacion')?.addEventListener('click', ()=>generarInformeLiquidacion(imp));
+  activarIndiceImportacion();
 
   renderPanelDocumentos(document.getElementById('panel-documentos'), imp);
   renderPanelFacturas(document.getElementById('panel-facturas'), imp);
   renderPanelAnticipos(document.getElementById('panel-anticipos'), imp);
   renderPanelGastos(document.getElementById('panel-gastos'), imp);
   renderPanelNacionalizacion(document.getElementById('panel-nacionalizacion'), imp);
+}
+
+/* ---------- Resumen fijo + índice de secciones de la ficha de importación ---------- */
+function resumenImportacionHtml(imp){
+  const nac = imp.estado==='nacionalizada';
+  const usdBienes = totalUsdBienes(imp.id);
+  const usdAnt = totalUsdAnticipadoBienes(imp.id);
+  const saldoUsd = usdBienes - usdAnt;
+  const costoParcial = totalCopAnticipadoBienes(imp.id) + totalGastosCosteablesCop(imp.id);
+  return `
+    <div class="kpis imp-summary">
+      <div class="kpi total"><div class="lbl">${nac?'Costo total importación':'Costo parcial (anticipos + gastos)'}</div><div class="val">${fmtCOP(nac?imp.costoTotalCop:costoParcial)}</div></div>
+      <div class="kpi"><div class="lbl">Facturado (USD)</div><div class="val">${fmtUSD(usdBienes)}</div></div>
+      <div class="kpi accent-blue"><div class="lbl">Anticipado (USD)</div><div class="val">${fmtUSD(usdAnt)}</div></div>
+      <div class="kpi accent-gold"><div class="lbl">Saldo por anticipar (USD)</div><div class="val ${saldoUsd>0.005?'neg':''}">${fmtUSD(saldoUsd)}</div></div>
+      <div class="kpi"><div class="lbl">Gastos nacionales</div><div class="val">${fmtCOP(nac?imp.costoGastosCop:totalGastosNacionalesCop(imp.id))}</div></div>
+    </div>`;
+}
+
+let _impScrollHandler = null;
+function activarIndiceImportacion(){
+  if(_impScrollHandler){ window.removeEventListener('scroll', _impScrollHandler); _impScrollHandler = null; }
+  const nav = document.getElementById('imp-index');
+  if(!nav) return;
+  const botones = [...nav.querySelectorAll('button[data-sec]')];
+  botones.forEach(b=>b.addEventListener('click', ()=>{
+    document.getElementById(b.dataset.sec)?.scrollIntoView({behavior:'smooth', block:'start'});
+  }));
+  _impScrollHandler = ()=>{
+    if(!document.getElementById('imp-index')){ window.removeEventListener('scroll', _impScrollHandler); _impScrollHandler = null; return; }
+    let activa = botones[0].dataset.sec;
+    botones.forEach(b=>{
+      const el = document.getElementById(b.dataset.sec);
+      if(el && el.getBoundingClientRect().top <= 110) activa = b.dataset.sec;
+    });
+    // al llegar al final de la página, resaltar la última sección
+    if(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) activa = botones[botones.length-1].dataset.sec;
+    botones.forEach(b=>b.classList.toggle('active', b.dataset.sec===activa));
+  };
+  window.addEventListener('scroll', _impScrollHandler, {passive:true});
 }
 
 /* ---------- Documentos y datos para el reporte cambiario / Banco de la República ---------- */
@@ -1063,6 +1210,7 @@ function renderPanelFacturas(panel, imp){
       <div><h3>Facturas del proveedor e ítems</h3><p class="desc">Cada factura proforma/comercial agrupa los ítems comprados; el saldo se calcula según los anticipos aplicados.</p></div>
       <button class="btn small" id="btn-nueva-factura">+ Nueva factura</button>
     </div>
+    ${importacionItems(imp.id).some(i=>!i.codigo)?'<div class="hint" style="margin-bottom:8px;color:var(--warn);">Hay ítems sin código. Edítalos para asignarles uno; sale en la liquidación y en el informe PDF.</div>':''}
     <div id="lista-facturas"></div>
     ${facturas.length===0?'<div class="empty">Aún no hay facturas registradas para esta importación.</div>':''}
   `;
@@ -1086,18 +1234,21 @@ function renderPanelFacturas(panel, imp){
         </div>
       </div>
       <table style="margin-top:8px;">
-        <thead><tr><th>Descripción</th><th>Cant.</th><th>Unidad</th><th class="num">Valor unit. USD</th><th class="num">Valor total USD</th>
-          ${imp.estado==='nacionalizada'?'<th class="num">Costo unit. COP</th>':''}
+        <thead><tr><th>Código</th><th>Descripción</th><th>Cant.</th><th>Unidad</th><th class="num">Valor unit. USD</th><th class="num">Valor total USD</th>
+          ${imp.estado==='nacionalizada'?'<th class="num">Costo unit. COP</th><th class="num">Corrección monetaria</th><th class="num">Costo unit. con corrección</th>':''}
         <th></th></tr></thead>
         <tbody>
-          ${items.length===0 ? `<tr><td colspan="7" class="empty">Sin ítems aún</td></tr>` : items.map(it=>`
+          ${items.length===0 ? `<tr><td colspan="10" class="empty">Sin ítems aún</td></tr>` : items.map(it=>`
             <tr>
+              <td style="white-space:nowrap;font-weight:600;">${codigoItemTxt(it)}</td>
               <td>${it.descripcion||''}</td>
               <td class="num">${fmtNum(it.cantidad)}</td>
               <td>${it.unidadMedida||''}</td>
               <td class="num">${fmtUSD(it.valorUnitarioUsd)}</td>
               <td class="num">${fmtUSD(itemValorTotalUsd(it))}</td>
-              ${imp.estado==='nacionalizada'?`<td class="num">${it.costoUnitarioCop!=null?fmtCOP(it.costoUnitarioCop):'—'}</td>`:''}
+              ${imp.estado==='nacionalizada'?`<td class="num">${it.costoUnitarioCop!=null?fmtCOP2(it.costoUnitarioCop):'—'}</td>
+                <td class="num ${itemCorrBienesCop(imp,it)>0?'val neg':itemCorrBienesCop(imp,it)<0?'val pos':''}" style="font-size:inherit;font-weight:inherit;">${it.costoTotalCop!=null?fmtCOP2(itemCorrBienesCop(imp,it)):'—'}</td>
+                <td class="num"><b>${itemCostoUnitConCorrCop(imp,it)!=null?fmtCOP2(itemCostoUnitConCorrCop(imp,it)):'—'}</b></td>`:''}
               <td><button class="btn secondary small" data-editar-item="${it.id}">Editar</button></td>
             </tr>`).join('')}
         </tbody>
@@ -1149,7 +1300,10 @@ function formFactura(imp, f){
 function formItem(imp, f, it){
   const isEdit = !!it;
   openModal(isEdit?'Editar ítem':'Nuevo ítem de la factura', `
-    <div class="field"><label>Descripción</label><input id="f-desc" value="${it?.descripcion||''}"></div>
+    <div class="grid2">
+      <div class="field"><label>Código del ítem *</label><input id="f-codigo" value="${(it?.codigo||'').replace(/"/g,'&quot;')}" placeholder="Ej. ANG-30X25X6"><div class="hint">Obligatorio. Referencia interna o del proveedor; sale en la liquidación y en el informe PDF.</div></div>
+      <div class="field"><label>Descripción *</label><input id="f-desc" value="${(it?.descripcion||'').replace(/"/g,'&quot;')}"></div>
+    </div>
     <div class="grid3">
       <div class="field"><label>Cantidad</label><input type="number" step="any" id="f-cant" value="${it?.cantidad??''}"></div>
       <div class="field"><label>Unidad</label><input id="f-unidad" value="${it?.unidadMedida||''}" placeholder="Ej. unidades, kg"></div>
@@ -1174,11 +1328,14 @@ function formItem(imp, f, it){
           clienteId: imp.clienteId,
           importacionId: imp.id,
           facturaId: f.id,
+          codigo: body.querySelector('#f-codigo').value.trim(),
           descripcion: body.querySelector('#f-desc').value.trim(),
           cantidad: Number(body.querySelector('#f-cant').value),
           unidadMedida: body.querySelector('#f-unidad').value.trim(),
           valorUnitarioUsd: Number(body.querySelector('#f-valorunit').value),
         };
+        if(!data.codigo){ alert('El código del ítem es obligatorio.'); return; }
+        if(importacionItems(imp.id).some(x=>x.id!==it?.id && (x.codigo||'').toLowerCase()===data.codigo.toLowerCase())){ alert('Ya existe un ítem con ese código en esta importación. Usa un código distinto.'); return; }
         if(!data.descripcion){ alert('La descripción es obligatoria.'); return; }
         if(!data.cantidad || !data.valorUnitarioUsd){ alert('Cantidad y valor unitario deben ser mayores a cero.'); return; }
         try{
@@ -1402,36 +1559,46 @@ function renderPanelNacionalizacion(panel, imp){
     panel.innerHTML = `
       <div class="row-between">
         <h3>Nacionalización</h3>
-        <button class="btn secondary small" id="btn-renacionalizar">Recalcular nacionalización</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn small" id="btn-pdf-liquidacion-2">⬇ Informe de liquidación (PDF)</button>
+          <button class="btn secondary small" id="btn-renacionalizar">Recalcular nacionalización</button>
+        </div>
       </div>
       <p class="desc">Nacionalizada el ${fmtDate(imp.fechaNacionalizacion)} a TRM ${imp.trmNacionalizacion}.</p>
       <div class="kpis">
         <div class="kpi"><div class="lbl">Costo de los bienes (+ flete/seguro/otros DIAN)</div><div class="val">${fmtCOP(imp.costoBienesCop)}</div></div>
         <div class="kpi"><div class="lbl">Corrección monetaria (bienes)</div><div class="val ${imp.corrBienesCop>0?'neg':imp.corrBienesCop<0?'pos':''}">${fmtCOP(imp.corrBienesCop)}</div></div>
         <div class="kpi"><div class="lbl">Gastos nacionales</div><div class="val">${fmtCOP(imp.costoGastosCop)}</div></div>
-        <div class="kpi"><div class="lbl">Costo total importación</div><div class="val">${fmtCOP(imp.costoTotalCop)}</div></div>
+        <div class="kpi total"><div class="lbl">Costo total importación</div><div class="val">${fmtCOP(imp.costoTotalCop)}</div></div>
         <div class="kpi"><div class="lbl">Valor FOB bienes (TRM única)</div><div class="val">${fmtCOP(imp.valorFobTrmUnicaCop||0)}</div></div>
         <div class="kpi"><div class="lbl">Corrección monetaria (gastos aduana)</div><div class="val ${(imp.corrGastosCop||0)>0?'neg':(imp.corrGastosCop||0)<0?'pos':''}">${fmtCOP(imp.corrGastosCop||0)}</div></div>
         <div class="kpi"><div class="lbl">Base gravable estimada (valor en aduana)</div><div class="val">${fmtCOP(imp.baseGravableCop||0)}</div></div>
         <div class="kpi"><div class="lbl">IVA pagado (informativo)</div><div class="val">${fmtCOP(imp.gastosIvaCop||0)}</div></div>
       </div>
       <p class="hint">"Costo de los bienes" se calcula siempre a la TRM de nacionalización (no a la TRM de cada anticipo) más flete/seguro/otros DIAN (casillas 79/80/81) — la "Corrección monetaria (bienes)" es informativa y NO está incluida en ese costo: es la diferencia en cambio a contabilizar como gasto/ingreso financiero. El "Valor FOB bienes (TRM única)" (sin esos gastos) es un apoyo para comparar contra la casilla 78 de la declaración de importación, y la "Base gravable estimada" (FOB + flete + seguro + otros, a la TRM de nacionalización) contra la casilla 84 — base de arancel/IVA. Ninguna reemplaza la declaración de importación.</p>
-      <table>
-        <thead><tr><th>Ítem</th><th class="num">Valor USD</th><th class="num">Costo bienes COP</th><th class="num">Costo gastos COP</th><th class="num">Costo total COP</th><th class="num">Costo unitario COP</th></tr></thead>
+      <div style="overflow-x:auto;">
+      <table style="font-size:12.5px;">
+        <thead><tr><th>Código</th><th>Ítem</th><th class="num">Valor USD</th><th class="num">Costo bienes COP</th><th class="num">Costo gastos COP</th><th class="num">Costo total COP</th><th class="num">Costo unitario COP</th><th class="num">Corrección monetaria</th><th class="num">Costo unit. con corrección</th></tr></thead>
         <tbody>
           ${items.map(it=>`
             <tr>
+              <td style="white-space:nowrap;font-weight:600;">${codigoItemTxt(it)}</td>
               <td>${it.descripcion}</td>
               <td class="num">${fmtUSD(itemValorTotalUsd(it))}</td>
               <td class="num">${it.costoBienesCop!=null?fmtCOP(it.costoBienesCop):'—'}</td>
               <td class="num">${it.costoGastosCop!=null?fmtCOP(it.costoGastosCop):'—'}</td>
               <td class="num">${it.costoTotalCop!=null?fmtCOP(it.costoTotalCop):'—'}</td>
-              <td class="num">${it.costoUnitarioCop!=null?fmtCOP(it.costoUnitarioCop):'—'}</td>
+              <td class="num"><b>${it.costoUnitarioCop!=null?fmtCOP2(it.costoUnitarioCop):'—'}</b></td>
+              <td class="num">${it.costoTotalCop!=null?fmtCOP2(itemCorrBienesCop(imp,it)):'—'}</td>
+              <td class="num"><b>${itemCostoUnitConCorrCop(imp,it)!=null?fmtCOP2(itemCostoUnitConCorrCop(imp,it)):'—'}</b></td>
             </tr>`).join('')}
         </tbody>
       </table>
+      </div>
+      <p class="hint">Costo unitario = costo total del ítem / cantidad, a TRM de nacionalización (con decimales para contabilizar). "Costo unit. con corrección" suma la corrección monetaria del ítem (repartida según su valor en USD): es el costo efectivo en pesos, descontando la diferencia en cambio de los anticipos.</p>
     `;
     panel.querySelector('#btn-renacionalizar').addEventListener('click', ()=>formNacionalizar(imp));
+    panel.querySelector('#btn-pdf-liquidacion-2').addEventListener('click', ()=>generarInformeLiquidacion(imp));
   }
 }
 
@@ -1471,6 +1638,8 @@ function formNacionalizar(imp){
         const fecha = body.querySelector('#f-fecha').value;
         const trm = Number(body.querySelector('#f-trm').value);
         if(!fecha || !trm){ alert('Completa la fecha y la TRM.'); return; }
+        const sinCodigo = importacionItems(imp.id).filter(i=>!i.codigo).length;
+        if(sinCodigo>0 && !confirm('Hay '+sinCodigo+' ítem(s) sin código. El código sale en la liquidación y en el informe PDF. ¿Nacionalizar de todos modos?')) return;
         const calc = calcularNacionalizacion(imp.id, trm);
         try{
           const batch = db.batch();
@@ -1500,6 +1669,277 @@ function formNacionalizar(imp){
         }catch(e){ alert('Error al nacionalizar: '+e.message); }
       });
     });
+}
+
+
+/* =========================================================================
+   INFORME DE LIQUIDACIÓN (PDF) — para gerencia
+   Se genera en el navegador con jsPDF + autoTable a partir de los datos ya
+   calculados en la nacionalización. No incluye cuentas contables.
+========================================================================= */
+function generarInformeLiquidacion(imp){
+  if(!(window.jspdf && window.jspdf.jsPDF) || typeof window.jspdf.jsPDF.API.autoTable !== 'function'){
+    alert('No se pudo cargar el generador de PDF. Revisa tu conexión a internet, recarga la página e inténtalo de nuevo.');
+    return;
+  }
+  if(imp.estado!=='nacionalizada'){
+    alert('El informe de liquidación está disponible cuando la importación está nacionalizada.');
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'pt', format:'a4'});
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const M = 40;
+  const GREEN=[15,92,71], DARK=[10,69,54], GOLD=[201,162,39], GREY=[107,118,134], LIGHT=[238,245,242];
+
+  // Formato: separador de miles, dos decimales y moneda explícita
+  const t   = s => String(s==null?'':s).replace(/→/g,'->').replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+  const n2  = (n,loc) => (Number(n)||0).toLocaleString(loc||'es-CO',{minimumFractionDigits:2, maximumFractionDigits:2});
+  const cop = n => 'COP $' + n2(n,'es-CO');
+  const usd = n => 'USD $' + n2(n,'en-US');
+  const cell = n => n2(n,'es-CO');           // celdas de tablas (la moneda va en el encabezado)
+  const cellUsd = n => n2(n,'en-US');
+  const trmTxt = v => (Number(v)||0).toLocaleString('es-CO',{minimumFractionDigits:2, maximumFractionDigits:2});
+
+  const clienteNombre = byId(state.clientes, imp.clienteId)?.nombre || (!esAdmin() ? (state.perfil?.nombre||'') : '') || '';
+  const facturas = importacionFacturas(imp.id);
+  const items = importacionItems(imp.id);
+  const anticipos = importacionAnticipos(imp.id);
+  const gastos = importacionGastos(imp.id);
+  const proveedores = [...new Set(facturas.map(f=>byId(state.terceros,f.terceroId)?.nombre).filter(Boolean))];
+  const medio = imp.medioTransporte ? (MEDIOS_TRANSPORTE.find(x=>x[0]===imp.medioTransporte)||[,imp.medioTransporte])[1] : '';
+  const hoy = new Date();
+  const fechaGen = hoy.toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'});
+
+  // ---------- Encabezado de la primera página ----------
+  doc.setFillColor(...DARK); doc.rect(0,0,W,86,'F');
+  doc.setFillColor(...GREEN); doc.rect(0,0,W*0.62,86,'F');
+  doc.setFillColor(...GOLD); doc.rect(0,86,W,3,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold'); doc.setFontSize(19);
+  doc.text('Informe de liquidación de importación', M, 40);
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text('Accounting And Tax (A&T)  ·  Costeo de importaciones', M, 58);
+  doc.setFontSize(9);
+  doc.text(t(imp.referencia||''), W-M, 38, {align:'right'});
+  doc.text('Generado: '+fechaGen, W-M, 54, {align:'right'});
+
+  let y = 112;
+  const ensure = (need)=>{ if(y+need > H-60){ doc.addPage(); y = 56; } };
+  const section = (title)=>{
+    ensure(60);
+    doc.setFillColor(...GOLD); doc.rect(M, y-9, 4, 14, 'F');
+    doc.setTextColor(...DARK); doc.setFont('helvetica','bold'); doc.setFontSize(12);
+    doc.text(title, M+10, y+2);
+    y += 12;
+  };
+  const baseTable = (opts)=>{
+    doc.autoTable(Object.assign({
+      startY: y, margin:{left:M, right:M, bottom:60},
+      theme:'striped',
+      styles:{font:'helvetica', fontSize:8.5, cellPadding:{top:4,bottom:4,left:5,right:5}, textColor:[28,37,49], lineColor:[224,228,233]},
+      headStyles:{fillColor:GREEN, textColor:255, fontStyle:'bold', fontSize:8},
+      alternateRowStyles:{fillColor:[247,250,249]},
+      footStyles:{fillColor:LIGHT, textColor:DARK, fontStyle:'bold'},
+      showFoot:'lastPage',
+    }, opts));
+    y = doc.lastAutoTable.finalY + 20;
+  };
+
+  // ---------- Cifra principal ----------
+  doc.setFillColor(...LIGHT); doc.setDrawColor(...GREEN);
+  doc.roundedRect(M, y-8, W-2*M, 62, 6, 6, 'FD');
+  doc.setFillColor(...GOLD); doc.rect(M, y-8, 5, 62, 'F');
+  doc.setTextColor(...GREY); doc.setFont('helvetica','bold'); doc.setFontSize(9);
+  doc.text('COSTO TOTAL DE LA IMPORTACIÓN', M+18, y+9);
+  doc.setTextColor(...DARK); doc.setFontSize(22);
+  doc.text(cop(imp.costoTotalCop), M+18, y+36);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...GREY);
+  doc.text('Nacionalizada el '+fmtDate(imp.fechaNacionalizacion)+'  ·  TRM de nacionalización: COP $'+trmTxt(imp.trmNacionalizacion), W-M-10, y+9, {align:'right'});
+  doc.text('IVA pagado (informativo, no incluido): '+cop(imp.gastosIvaCop||0), W-M-10, y+36, {align:'right'});
+  y += 78;
+
+  // ---------- 1. Datos generales ----------
+  section('1. Datos de la operación');
+  const kv = [
+    ['Importación', t(imp.referencia||'—'), 'Cliente', t(clienteNombre||'—')],
+    ['Descripción', t(imp.descripcion||'—'), 'Proveedor(es)', t(proveedores.join(', ')||'—')],
+    ['BL / AWB', t((imp.blNumero||'—')+(imp.blFecha?(' · '+imp.blFecha):'')), 'Medio de transporte', t(medio||'—')],
+    ['Origen / procedencia', t((imp.paisOrigen||'—')+(imp.paisProcedencia?(' / '+imp.paisProcedencia):'')), 'Puerto embarque -> llegada', t((imp.puertoEmbarque||'—')+(imp.puertoLlegada?(' -> '+imp.puertoLlegada):''))],
+    ['Declaración de importación (DIAN)', t(imp.numeroDeclaracionImportacion||'—'), 'Fecha de levante', t(fmtDate(imp.fechaLevante))],
+  ];
+  baseTable({
+    body: kv, theme:'plain',
+    styles:{font:'helvetica', fontSize:8.5, cellPadding:{top:3.5,bottom:3.5,left:5,right:5}, textColor:[28,37,49]},
+    columnStyles:{0:{fontStyle:'bold',textColor:GREY,cellWidth:100}, 1:{cellWidth:'auto'}, 2:{fontStyle:'bold',textColor:GREY,cellWidth:100}, 3:{cellWidth:'auto'}},
+    didDrawCell: d=>{ if(d.section==='body' && d.column.index===3){ doc.setDrawColor(224,228,233); doc.line(d.cell.x, d.cell.y+d.cell.height, M, d.cell.y+d.cell.height); } },
+  });
+
+  // ---------- 2. Resumen del costo ----------
+  section('2. Resumen del costo de liquidación');
+  const corrB = Number(imp.corrBienesCop)||0, corrG = Number(imp.corrGastosCop)||0;
+  baseTable({
+    head:[['Concepto','Valor (COP)']],
+    body:[
+      ['Costo de los bienes (a TRM de nacionalización, incluye flete, seguro y otros gastos DIAN)', cell(imp.costoBienesCop)],
+      ['(+) Gastos nacionales (arancel, agenciamiento, transporte y otros)', cell(imp.costoGastosCop)],
+    ],
+    foot:[['(=) Costo total de la importación', cell(imp.costoTotalCop)]],
+    columnStyles:{1:{halign:'right', cellWidth:130}},
+    didParseCell: d=>{ if(d.section==='head' && d.column.index===1) d.cell.styles.halign='right'; if(d.section==='foot' && d.column.index===1) d.cell.styles.halign='right'; },
+  });
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...GREY);
+  y -= 8; doc.text('Datos informativos (no hacen parte del costo)', M, y); y += 4;
+  baseTable({
+    head:[['Concepto','Valor (COP)']],
+    body:[
+      ['Valor FOB de los bienes a TRM única (referencia casilla 78 DIAN)', cell(imp.valorFobTrmUnicaCop||0)],
+      ['Base gravable estimada - valor en aduana (referencia casilla 84 DIAN)', cell(imp.baseGravableCop||0)],
+      ['IVA pagado en la importación', cell(imp.gastosIvaCop||0)],
+      ['Corrección monetaria de los bienes (diferencia en cambio, a contabilizar aparte)', cell(corrB)],
+      ['Corrección monetaria de gastos de aduana', cell(corrG)],
+    ],
+    columnStyles:{1:{halign:'right', cellWidth:130}},
+    didParseCell: d=>{ if(d.section==='head' && d.column.index===1) d.cell.styles.halign='right'; },
+  });
+
+  // ---------- 3. Costo por ítem ----------
+  section('3. Costo por ítem');
+  const cod = it => t(it.codigo||'Sin código');
+  const totItems = items.reduce((a,it)=>({
+    usd: a.usd+itemValorTotalUsd(it), b:a.b+(Number(it.costoBienesCop)||0), g:a.g+(Number(it.costoGastosCop)||0), t:a.t+(Number(it.costoTotalCop)||0)
+  }), {usd:0,b:0,g:0,t:0});
+  const itemStyles = {font:'helvetica', fontSize:7.5, cellPadding:{top:4,bottom:4,left:3.5,right:3.5}, textColor:[28,37,49], lineColor:[224,228,233]};
+  const alRight = d=>{ if((d.section==='head'||d.section==='foot') && d.column.index>=2) d.cell.styles.halign='right'; };
+  baseTable({
+    head:[['Código','Ítem','Cant.','Valor (USD)','Costo bienes (COP)','Costo gastos (COP)','Costo total (COP)']],
+    body: items.map(it=>[
+      cod(it), t(it.descripcion||''), fmtNum(it.cantidad), cellUsd(itemValorTotalUsd(it)),
+      it.costoBienesCop!=null?cell(it.costoBienesCop):'—', it.costoGastosCop!=null?cell(it.costoGastosCop):'—',
+      it.costoTotalCop!=null?cell(it.costoTotalCop):'—'
+    ]),
+    foot:[['Total','','', cellUsd(totItems.usd), cell(totItems.b), cell(totItems.g), cell(totItems.t)]],
+    styles:itemStyles,
+    columnStyles:{0:{cellWidth:62,fontStyle:'bold'},1:{cellWidth:'auto'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right',fontStyle:'bold'}},
+    didParseCell: alRight,
+  });
+
+  // Costo unitario SIN y CON corrección monetaria, lado a lado
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...GREY);
+  y -= 8; ensure(90 + items.length*26); doc.text('Costo unitario sin y con corrección monetaria (COP, con decimales)', M, y); y += 4;
+  const totCorr = items.reduce((a,it)=>a+itemCorrBienesCop(imp,it),0);
+  baseTable({
+    head:[['Código','Ítem','Cant.','Costo unitario SIN corrección','Corrección monetaria (total ítem)','Costo total CON corrección','Costo unitario CON corrección']],
+    body: items.map(it=>[
+      cod(it), t(it.descripcion||''), fmtNum(it.cantidad),
+      it.costoUnitarioCop!=null?cell(it.costoUnitarioCop):'—',
+      cell(itemCorrBienesCop(imp,it)),
+      itemCostoConCorrCop(imp,it)!=null?cell(itemCostoConCorrCop(imp,it)):'—',
+      itemCostoUnitConCorrCop(imp,it)!=null?cell(itemCostoUnitConCorrCop(imp,it)):'—'
+    ]),
+    foot:[['Total','','','', cell(totCorr), cell(totItems.t-totCorr), '']],
+    styles:itemStyles,
+    columnStyles:{0:{cellWidth:62,fontStyle:'bold'},1:{cellWidth:'auto'},2:{halign:'right'},3:{halign:'right',fontStyle:'bold'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right',fontStyle:'bold'}},
+    didParseCell: alRight,
+  });
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...GREY);
+  y -= 12;
+  const notaC = doc.splitTextToSize('Costo unitario sin corrección = costo total del ítem a TRM de nacionalización / cantidad. La corrección monetaria de los bienes se reparte entre los ítems según su valor en USD; el costo con corrección equivale a los pesos efectivamente desembolsados (costo a TRM de nacionalización menos la corrección).', W-2*M);
+  doc.text(notaC, M, y); y += notaC.length*9 + 14;
+
+  // ---------- 4. Facturas ----------
+  section('4. Facturas del proveedor y anticipos');
+  if(facturas.length>0){
+    baseTable({
+      head:[['Factura','Proveedor','Fecha','Valor (USD)','Anticipado (USD)','Saldo (USD)']],
+      body: facturas.map(f=>[
+        t(f.numero||'—'), t(byId(state.terceros,f.terceroId)?.nombre||'—'), fmtDate(f.fecha),
+        cellUsd(facturaValorTotalUsd(f.id)), cellUsd(facturaMontoUsdAnticipado(f.id)), cellUsd(facturaSaldoUsd(f.id))
+      ]),
+      columnStyles:{3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}},
+      didParseCell: d=>{ if(d.section==='head' && d.column.index>=3) d.cell.styles.halign='right'; },
+    });
+  }
+  if(anticipos.length>0){
+    const totA = anticipos.reduce((a,x)=>({u:a.u+(Number(x.montoUsd)||0), c:a.c+(Number(x.montoUsd)||0)*(Number(x.trm)||0)}),{u:0,c:0});
+    baseTable({
+      head:[['Factura','Fecha','Monto (USD)','TRM (COP)','Monto (COP)','IMC / Banco','Numeral','Decl. cambio']],
+      body: anticipos.map(a=>[
+        t(byId(state.facturas,a.facturaId)?.numero||'—'), fmtDate(a.fecha), cellUsd(a.montoUsd), trmTxt(a.trm),
+        cell((Number(a.montoUsd)||0)*(Number(a.trm)||0)), t(a.imcBanco||'—'), t(a.numeralCambiario||'—'), t(a.numeroDeclaracionCambio||'—')
+      ]),
+      foot:[['Total anticipos','', cellUsd(totA.u), '', cell(totA.c), '', '', '']],
+      styles:{font:'helvetica', fontSize:8, cellPadding:{top:4,bottom:4,left:4,right:4}, textColor:[28,37,49], lineColor:[224,228,233]},
+      columnStyles:{2:{halign:'right'},3:{halign:'right'},4:{halign:'right'}},
+      didParseCell: d=>{ if((d.section==='head'||d.section==='foot') && [2,3,4].includes(d.column.index)) d.cell.styles.halign='right'; },
+    });
+  }
+
+  // ---------- 5. Gastos ----------
+  section('5. Gastos de la importación');
+  const trat = g => g.categoria==='iva' ? 'Informativo (IVA)' : (CATEGORIAS_VALOR_ADUANA.includes(g.categoria) ? 'Suma al costo de bienes' : 'Gasto nacional');
+  const gastosOrd = gastos.slice().sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')));
+  baseTable({
+    head:[['Fecha','Concepto','Tercero','Tratamiento','Valor original','Valor (COP)']],
+    body: gastosOrd.map(g=>[
+      fmtDate(g.fecha),
+      t(((CATEGORIAS_GASTO.find(x=>x[0]===g.categoria)||[,g.categoria])[1]||'').split(' (')[0]),
+      t(byId(state.terceros,g.terceroId)?.nombre||'—'),
+      trat(g),
+      g.moneda==='USD' ? usd(g.montoUsd) : '',
+      cell(g.montoCop)
+    ]),
+    foot:[
+      ['Gastos nacionales (prorrateados al costo)','','','','', cell(totalGastosNacionalesCop(imp.id))],
+      ['Gastos de valor en aduana (suman al costo de bienes)','','','','', cell(totalGastosAduanaCop(imp.id))],
+      ['IVA importación (informativo)','','','','', cell(totalGastosIvaCop(imp.id))],
+    ],
+    styles:{font:'helvetica', fontSize:8, cellPadding:{top:3.5,bottom:3.5,left:4,right:4}, textColor:[28,37,49], lineColor:[224,228,233]},
+    columnStyles:{0:{cellWidth:52},4:{halign:'right'},5:{halign:'right'}},
+    didParseCell: d=>{
+      if((d.section==='head') && d.column.index>=4) d.cell.styles.halign='right';
+      if(d.section==='foot'){
+        if(d.column.index===0) d.cell.colSpan = 5;
+        if(d.column.index===5) d.cell.styles.halign='right';
+      }
+    },
+  });
+
+  // ---------- Firmas y nota ----------
+  ensure(120);
+  y += 20;
+  doc.setDrawColor(...GREY); doc.setLineWidth(.6);
+  const x1 = M, x2 = W/2+20, lw = W/2-M-30;
+  doc.line(x1, y, x1+lw, y); doc.line(x2, y, x2+lw, y);
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...DARK);
+  doc.text('Elaboró', x1, y+13); doc.text('Revisó / aprobó (Gerencia)', x2, y+13);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...GREY);
+  doc.text('Contador público - Accounting And Tax (A&T)', x1, y+25);
+  doc.text('Nombre y firma', x2, y+25);
+  y += 52;
+  doc.setFontSize(7.5);
+  const nota = doc.splitTextToSize('Informe elaborado con la información registrada en la aplicación Costeo de Importaciones (facturas, anticipos y gastos). Los bienes se costean a la TRM de nacionalización; la corrección monetaria y el IVA son informativos y no hacen parte del costo. Este informe no reemplaza la declaración de importación (DIAN) ni los demás soportes de la operación.', W-2*M);
+  doc.text(nota, M, y);
+
+  // ---------- Pie de página y encabezado corrido ----------
+  const total = doc.getNumberOfPages();
+  for(let i=1;i<=total;i++){
+    doc.setPage(i);
+    if(i>1){
+      doc.setFillColor(...GREEN); doc.rect(0,0,W,26,'F'); doc.setFillColor(...GOLD); doc.rect(0,26,W,2,'F');
+      doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9);
+      doc.text('Informe de liquidación - '+t(imp.referencia||''), M, 17);
+      doc.setFont('helvetica','normal'); doc.text(t(clienteNombre), W-M, 17, {align:'right'});
+    }
+    doc.setDrawColor(224,228,233); doc.setLineWidth(.5); doc.line(M, H-38, W-M, H-38);
+    doc.setTextColor(...GREY); doc.setFont('helvetica','normal'); doc.setFontSize(8);
+    doc.text('Accounting And Tax (A&T)  ·  Costo total: '+cop(imp.costoTotalCop), M, H-24);
+    doc.text('Página '+i+' de '+total, W-M, H-24, {align:'right'});
+  }
+
+  const limpio = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().replace(/\s+/g,'_');
+  doc.save('Liquidacion_'+limpio(imp.referencia)+(clienteNombre?('_'+limpio(clienteNombre)):'')+'.pdf');
 }
 
 /* =========================================================================
@@ -1570,8 +2010,8 @@ function renderReportes(main){
       const items = importacionItems(imp.id);
       const nacionalizada = imp.estado==='nacionalizada';
       const costoTotal = nacionalizada ? imp.costoTotalCop : (totalCopAnticipadoBienes(imp.id)+totalGastosCosteablesCop(imp.id));
-      const itemRows = items.length===0 ? '<tr><td colspan="3" class="empty">Sin ítems</td></tr>' : items.map(it=>`
-        <tr><td>${it.descripcion}</td><td class="num">${fmtNum(it.cantidad)}</td><td class="num">${nacionalizada&&it.costoUnitarioCop!=null?fmtCOP(it.costoUnitarioCop):'—'}</td></tr>
+      const itemRows = items.length===0 ? '<tr><td colspan="5" class="empty">Sin ítems</td></tr>' : items.map(it=>`
+        <tr><td style="font-weight:600;white-space:nowrap;">${codigoItemTxt(it)}</td><td>${it.descripcion}</td><td class="num">${fmtNum(it.cantidad)}</td><td class="num">${nacionalizada&&it.costoUnitarioCop!=null?fmtCOP2(it.costoUnitarioCop):'—'}</td><td class="num">${nacionalizada&&itemCostoUnitConCorrCop(imp,it)!=null?fmtCOP2(itemCostoUnitConCorrCop(imp,it)):'—'}</td></tr>
       `).join('');
       return `
         <div style="border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px;">
@@ -1586,13 +2026,19 @@ function renderReportes(main){
             ${nacionalizada?`<div class="kpi"><div class="lbl">Base gravable estimada</div><div class="val">${fmtCOP(imp.baseGravableCop||0)}</div></div>`:''}
             ${nacionalizada&&(imp.gastosIvaCop||0)>0?`<div class="kpi"><div class="lbl">IVA pagado (informativo)</div><div class="val">${fmtCOP(imp.gastosIvaCop)}</div></div>`:''}
           </div>
+          ${nacionalizada?`<div style="margin-bottom:8px;"><button class="btn small" data-pdf-imp="${imp.id}">⬇ Informe de liquidación (PDF)</button></div>`:''}
           <details>
             <summary class="btn secondary small" style="display:inline-block;cursor:pointer;">Ver detalle de ítems</summary>
-            <table style="margin-top:8px;"><thead><tr><th>Ítem</th><th class="num">Cantidad</th><th class="num">Costo unitario COP</th></tr></thead><tbody>${itemRows}</tbody></table>
+            <table style="margin-top:8px;"><thead><tr><th>Código</th><th>Ítem</th><th class="num">Cantidad</th><th class="num">Costo unitario COP</th><th class="num">Costo unit. con corrección</th></tr></thead><tbody>${itemRows}</tbody></table>
           </details>
         </div>`;
     }).join('');
   }
+
+  repImp.querySelectorAll('[data-pdf-imp]').forEach(b=>b.addEventListener('click', ()=>{
+    const imp = byId(state.importaciones, b.dataset.pdfImp);
+    if(imp) generarInformeLiquidacion(imp);
+  }));
 
   const terceroIds = [...new Set([
     ...state.facturas.filter(f=>!state.reportFilterClienteId||f.clienteId===state.reportFilterClienteId).map(f=>f.terceroId),
